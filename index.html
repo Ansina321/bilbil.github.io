@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>莫尔斯电码解谜游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            opacity: 0.8;
+        }
+        
+        .level-indicator {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        
+        .level-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.3);
+            margin: 0 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .level-dot.active {
+            background-color: #FFD700;
+            transform: scale(1.2);
+            box-shadow: 0 0 10px gold;
+        }
+        
+        .level-dot.completed {
+            background-color: #2ecc71;
+        }
+        
+        .level-content {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .level-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .input-container {
+            margin: 20px 0;
+        }
+        
+        input {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            background-color: rgba(255, 255, 255, 0.9);
+            font-size: 1.2rem;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            outline: none;
+            transition: all 0.3s ease;
+            margin-bottom: 10px;
+        }
+        
+        input:focus {
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.5);
+            transform: scale(1.02);
+        }
+        
+        button {
+            background: linear-gradient(to right, #FFD700, #FFA500);
+            color: #333;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        button:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+        }
+        
+        button:disabled {
+            background: rgba(255, 255, 255, 0.2);
+            color: rgba(255, 255, 255, 0.5);
+            cursor: not-allowed;
+        }
+        
+        .message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .success {
+            background-color: rgba(46, 204, 113, 0.8);
+            opacity: 1;
+        }
+        
+        .error {
+            background-color: rgba(231, 76, 60, 0.8);
+            opacity: 1;
+        }
+        
+        .hint-section {
+            background-color: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        .hint-title {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: #FFD700;
+        }
+        
+        .morse-grid {
+            display: flex;
+            justify-content: space-around;
+            margin: 15px 0;
+        }
+        
+        .morse-cell {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            font-family: monospace;
+            font-size: 1.1rem;
+            line-height: 1.6;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: 200px;
+            width: 30%;
+        }
+        
+        .morse-line {
+            margin: 5px 0;
+        }
+        
+        .morse-explanation {
+            font-size: 0.9rem;
+            margin-top: 10px;
+            opacity: 0.8;
+        }
+        
+        .audio-container {
+            margin: 20px 0;
+        }
+        
+        .play-button {
+            background: linear-gradient(to right, #3498db, #2980b9);
+            width: auto;
+            padding: 10px 20px;
+            margin: 0 auto;
+            display: inline-block;
+        }
+        
+        .morse-table {
+            width: 100%;
+            margin: 20px 0;
+            border-collapse: collapse;
+        }
+        
+        .morse-table th, .morse-table td {
+            padding: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+        }
+        
+        .morse-table th {
+            background-color: rgba(0, 0, 0, 0.3);
+        }
+        
+        .morse-table tr:nth-child(even) {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+        
+        .chest-container {
+            position: relative;
+            margin: 30px auto;
+            width: 200px;
+            height: 150px;
+        }
+        
+        .chest {
+            width: 200px;
+            height: 150px;
+            background: linear-gradient(to bottom, #8B4513, #A0522D);
+            border-radius: 10px 10px 50px 50px;
+            position: relative;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+            transition: transform 0.5s ease;
+            cursor: pointer;
+        }
+        
+        .chest-lid {
+            width: 200px;
+            height: 40px;
+            background: linear-gradient(to bottom, #A0522D, #8B4513);
+            border-radius: 10px 10px 0 0;
+            position: absolute;
+            top: 0;
+            transform-origin: top center;
+            transition: transform 0.8s ease;
+        }
+        
+        .chest-lock {
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle, #FFD700, #D4AF37);
+            border-radius: 50%;
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 10px gold;
+        }
+        
+        .chest-lock::after {
+            content: "";
+            width: 15px;
+            height: 15px;
+            background-color: #333;
+            border-radius: 50%;
+        }
+        
+        .chest.open .chest-lid {
+            transform: rotateX(-120deg);
+        }
+        
+        .treasure {
+            position: absolute;
+            top: 50px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.5s ease 0.5s;
+            color: gold;
+            font-size: 2rem;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.7);
+        }
+        
+        .chest.open .treasure {
+            opacity: 1;
+        }
+        
+        @keyframes fall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>莫尔斯电码解谜游戏</h1>
+        <p class="subtitle">通过四关挑战，打开神秘宝箱！</p>
+        
+        <div class="level-indicator">
+            <div class="level-dot active" id="level1-dot">1</div>
+            <div class="level-dot" id="level2-dot">2</div>
+            <div class="level-dot" id="level3-dot">3</div>
+            <div class="level-dot" id="level4-dot">4</div>
+        </div>
+        
+        <!-- 第一关 -->
+        <div class="level-content active" id="level1">
+            <h2>第一关：识别求救信号</h2>
+            <p>听下面的声音，写下你听到的莫尔斯电码（字母表示）：</p>
+            
+            <div class="audio-container">
+                <button class="play-button" id="playSOS">播放声音</button>
+            </div>
+            
+            <div class="input-container">
+                <input type="text" id="level1-input" placeholder="请输入你听到的字母...">
+                <button id="level1-submit">提交答案</button>
+            </div>
+            
+            <div class="message" id="level1-message"></div>
+            
+            <button id="level1-next" disabled>下一关</button>
+        </div>
+        
+        <!-- 第二关 -->
+        <div class="level-content" id="level2">
+            <h2>第二关：解码单词</h2>
+            <p>根据下面的莫尔斯电码，写出对应的单词：</p>
+            
+            <div class="hint-section">
+                <div class="morse-grid">
+                    <div class="morse-cell">···· · ·-·· ·-·· ---</div>
+                    <div class="morse-cell">·-- --- ·-· ·-·· -··</div>
+                </div>
+            </div>
+            
+            <div class="input-container">
+                <input type="text" id="level2-input" placeholder="请输入对应的单词...">
+                <button id="level2-submit">提交答案</button>
+            </div>
+            
+            <div class="message" id="level2-message"></div>
+            
+            <button id="level2-next" disabled>下一关</button>
+        </div>
+        
+        <!-- 第三关 -->
+        <div class="level-content" id="level3">
+            <h2>第三关：你的名字</h2>
+            <p>输入你的名字拼音，然后输入对应的莫尔斯电码：</p>
+            
+            <div class="input-container">
+                <input type="text" id="name-input" placeholder="请输入你的名字拼音...">
+                <input type="text" id="morse-input" placeholder="请输入对应的莫尔斯电码...">
+                <button id="level3-submit">提交答案</button>
+            </div>
+            
+            <div class="hint-section">
+                <div class="hint-title">莫尔斯电码表</div>
+                <table class="morse-table">
+                    <tr><th>字母</th><th>莫尔斯电码</th><th>字母</th><th>莫尔斯电码</th></tr>
+                    <tr><td>A</td><td>·-</td><td>N</td><td>-·</td></tr>
+                    <tr><td>B</td><td>-···</td><td>O</td><td>---</td></tr>
+                    <tr><td>C</td><td>-·-·</td><td>P</td><td>·--·</td></tr>
+                    <tr><td>D</td><td>-··</td><td>Q</td><td>--·-</td></tr>
+                    <tr><td>E</td><td>·</td><td>R</td><td>·-·</td></tr>
+                    <tr><td>F</td><td>··-·</td><td>S</td><td>···</td></tr>
+                    <tr><td>G</td><td>--·</td><td>T</td><td>-</td></tr>
+                    <tr><td>H</td><td>····</td><td>U</td><td>··-</td></tr>
+                    <tr><td>I</td><td>··</td><td>V</td><td>···-</td></tr>
+                    <tr><td>J</td><td>·---</td><td>W</td><td>·--</td></tr>
+                    <tr><td>K</td><td>-·-</td><td>X</td><td>-··-</td></tr>
+                    <tr><td>L</td><td>·-··</td><td>Y</td><td>-·--</td></tr>
+                    <tr><td>M</td><td>--</td><td>Z</td><td>--··</td></tr>
+                </table>
+            </div>
+            
+            <div class="message" id="level3-message"></div>
+            
+            <button id="level3-next" disabled>下一关</button>
+        </div>
+        
+        <!-- 第四关 -->
+        <div class="level-content" id="level4">
+            <h2>第四关：神秘宝箱</h2>
+            <p>根据莫尔斯电码提示，输入正确密码打开宝箱：</p>
+            
+            <div class="chest-container">
+                <div class="chest" id="chest">
+                    <div class="chest-lid"></div>
+                    <div class="chest-lock"></div>
+                    <div class="treasure">💎💰💎</div>
+                </div>
+            </div>
+            
+            <div class="input-container">
+                <input type="password" id="level4-input" placeholder="请输入密码...">
+                <button id="level4-submit">打开宝箱</button>
+            </div>
+            
+            <div class="hint-section">
+                <div class="hint-title">莫尔斯电码提示</div>
+                <div class="morse-grid">
+                    <div class="morse-cell">
+                        <div class="morse-line">--··</div>
+                        <div class="morse-line">····</div>
+                        <div class="morse-line">·-</div>
+                        <div class="morse-line">-·</div>
+                        <div class="morse-line">--·</div>
+                    </div>
+                    <div class="morse-cell">
+                        <div class="morse-line">·---</div>
+                        <div class="morse-line">··</div>
+                        <div class="morse-line">·</div>
+                    </div>
+                    <div class="morse-cell">
+                        <div class="morse-line">--·-</div>
+                        <div class="morse-line">··</div>
+                        <div class="morse-line">··-</div>
+                    </div>
+                </div>
+                <div class="morse-explanation">
+                    提示：每个格子中的莫尔斯电码从上到下对应字母，请按顺序组合
+                </div>
+            </div>
+            
+            <div class="message" id="level4-message"></div>
+            
+            <button id="level4-next" disabled>完成游戏</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 莫尔斯电码映射表
+            const morseCode = {
+                'A': '·-', 'B': '-···', 'C': '-·-·', 'D': '-··', 'E': '·', 
+                'F': '··-·', 'G': '--·', 'H': '····', 'I': '··', 'J': '·---', 
+                'K': '-·-', 'L': '·-··', 'M': '--', 'N': '-·', 'O': '---', 
+                'P': '·--·', 'Q': '--·-', 'R': '·-·', 'S': '···', 'T': '-', 
+                'U': '··-', 'V': '···-', 'W': '·--', 'X': '-··-', 'Y': '-·--', 
+                'Z': '--··'
+            };
+            
+            // 反转映射，用于从莫尔斯电码到字母
+            const reverseMorse = {};
+            for (const [letter, code] of Object.entries(morseCode)) {
+                reverseMorse[code] = letter;
+            }
+            
+            // 关卡元素
+            const levels = [
+                { 
+                    content: document.getElementById('level1'),
+                    input: document.getElementById('level1-input'),
+                    submit: document.getElementById('level1-submit'),
+                    message: document.getElementById('level1-message'),
+                    next: document.getElementById('level1-next'),
+                    dot: document.getElementById('level1-dot'),
+                    correctAnswer: 'SOS'
+                },
+                { 
+                    content: document.getElementById('level2'),
+                    input: document.getElementById('level2-input'),
+                    submit: document.getElementById('level2-submit'),
+                    message: document.getElementById('level2-message'),
+                    next: document.getElementById('level2-next'),
+                    dot: document.getElementById('level2-dot'),
+                    correctAnswer: 'HELLOWORLD'
+                },
+                { 
+                    content: document.getElementById('level3'),
+                    nameInput: document.getElementById('name-input'),
+                    morseInput: document.getElementById('morse-input'),
+                    submit: document.getElementById('level3-submit'),
+                    message: document.getElementById('level3-message'),
+                    next: document.getElementById('level3-next'),
+                    dot: document.getElementById('level3-dot')
+                },
+                { 
+                    content: document.getElementById('level4'),
+                    input: document.getElementById('level4-input'),
+                    submit: document.getElementById('level4-submit'),
+                    message: document.getElementById('level4-message'),
+                    next: document.getElementById('level4-next'),
+                    dot: document.getElementById('level4-dot'),
+                    chest: document.getElementById('chest'),
+                    correctAnswer: 'ZHANGJIEQIU'
+                }
+            ];
+            
+            let currentLevel = 0;
+            
+            // 初始化关卡
+            function initLevels() {
+                levels.forEach((level, index) => {
+                    if (index !== currentLevel) {
+                        level.content.classList.remove('active');
+                        level.dot.classList.remove('active');
+                    } else {
+                        level.content.classList.add('active');
+                        level.dot.classList.add('active');
+                    }
+                });
+            }
+            
+            initLevels();
+            
+            // 播放SOS声音
+            document.getElementById('playSOS').addEventListener('click', function() {
+                playMorseCode('SOS');
+            });
+            
+            // 播放莫尔斯电码声音
+            function playMorseCode(text) {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const dot = 0.1; // 短音持续时间
+                const dash = 0.3; // 长音持续时间
+                const space = 0.1; // 音与音之间的间隔
+                
+                let time = audioContext.currentTime;
+                
+                for (let i = 0; i < text.length; i++) {
+                    const char = text[i].toUpperCase();
+                    if (char === ' ') {
+                        time += 0.3; // 单词之间的间隔
+                        continue;
+                    }
+                    
+                    const code = morseCode[char];
+                    if (!code) continue;
+                    
+                    for (let j = 0; j < code.length; j++) {
+                        const symbol = code[j];
+                        const isDash = symbol === '-';
+                        const duration = isDash ? dash : dot;
+                        
+                        // 创建振荡器
+                        const oscillator = audioContext.createOscillator();
+                        oscillator.type = 'sine';
+                        oscillator.frequency.value = 600; // 频率
+                        
+                        // 创建增益节点用于控制音量
+                        const gainNode = audioContext.createGain();
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioContext.destination);
+                        
+                        // 设置音量包络
+                        gainNode.gain.setValueAtTime(0, time);
+                        gainNode.gain.linearRampToValueAtTime(1, time + 0.01);
+                        gainNode.gain.setValueAtTime(1, time + duration - 0.01);
+                        gainNode.gain.linearRampToValueAtTime(0, time + duration);
+                        
+                        // 安排播放
+                        oscillator.start(time);
+                        oscillator.stop(time + duration);
+                        
+                        time += duration + space;
+                    }
+                    
+                    time += dot; // 字母之间的间隔
+                }
+            }
+            
+            // 第一关提交
+            levels[0].submit.addEventListener('click', function() {
+                const userAnswer = levels[0].input.value.trim().toUpperCase();
+                
+                if (userAnswer === levels[0].correctAnswer) {
+                    levels[0].message.textContent = '正确！这是国际通用的求救信号。';
+                    levels[0].message.className = 'message success';
+                    levels[0].next.disabled = false;
+                    levels[0].dot.classList.add('completed');
+                } else {
+                    levels[0].message.textContent = '答案不正确，请再试一次。';
+                    levels[0].message.className = 'message error';
+                }
+                
+                levels[0].message.style.opacity = 1;
+            });
+            
+            // 第二关提交
+            levels[1].submit.addEventListener('click', function() {
+                const userAnswer = levels[1].input.value.trim().toUpperCase().replace(/\s+/g, '');
+                
+                if (userAnswer === levels[1].correctAnswer) {
+                    levels[1].message.textContent = '正确！你成功解码了这个单词。';
+                    levels[1].message.className = 'message success';
+                    levels[1].next.disabled = false;
+                    levels[1].dot.classList.add('completed');
+                } else {
+                    levels[1].message.textContent = '答案不正确，请再试一次。';
+                    levels[1].message.className = 'message error';
+                }
+                
+                levels[1].message.style.opacity = 1;
+            });
+            
+            // 第三关提交
+            levels[2].submit.addEventListener('click', function() {
+                const name = levels[2].nameInput.value.trim().toUpperCase();
+                const userMorse = levels[2].morseInput.value.trim();
+                
+                if (!name) {
+                    levels[2].message.textContent = '请输入你的名字拼音。';
+                    levels[2].message.className = 'message error';
+                    levels[2].message.style.opacity = 1;
+                    return;
+                }
+                
+                // 生成名字对应的莫尔斯电码
+                let correctMorse = '';
+                for (let i = 0; i < name.length; i++) {
+                    const char = name[i];
+                    if (char === ' ') {
+                        correctMorse += ' / ';
+                    } else if (morseCode[char]) {
+                        correctMorse += morseCode[char] + ' ';
+                    }
+                }
+                correctMorse = correctMorse.trim();
+                
+                if (userMorse === correctMorse) {
+                    levels[2].message.textContent = `正确！${name}的莫尔斯电码是${correctMorse}`;
+                    levels[2].message.className = 'message success';
+                    levels[2].next.disabled = false;
+                    levels[2].dot.classList.add('completed');
+                } else {
+                    levels[2].message.textContent = `莫尔斯电码不正确。${name}的正确莫尔斯电码是${correctMorse}`;
+                    levels[2].message.className = 'message error';
+                }
+                
+                levels[2].message.style.opacity = 1;
+            });
+            
+            // 第四关提交
+            levels[3].submit.addEventListener('click', function() {
+                const userAnswer = levels[3].input.value.trim().toUpperCase();
+                
+                if (userAnswer === levels[3].correctAnswer) {
+                    levels[3].chest.classList.add('open');
+                    levels[3].message.textContent = '恭喜！你成功获得宝藏！';
+                    levels[3].message.className = 'message success';
+                    levels[3].next.disabled = false;
+                    levels[3].dot.classList.add('completed');
+                    
+                    // 添加金币掉落效果
+                    createCoinEffects();
+                } else {
+                    levels[3].message.textContent = '密码错误！宝箱无法打开，请再试一次。';
+                    levels[3].message.className = 'message error';
+                    
+                    // 添加抖动效果
+                    levels[3].chest.classList.add('shake');
+                    setTimeout(() => {
+                        levels[3].chest.classList.remove('shake');
+                    }, 500);
+                }
+                
+                levels[3].message.style.opacity = 1;
+            });
+            
+            // 下一关按钮事件
+            levels.forEach((level, index) => {
+                level.next.addEventListener('click', function() {
+                    if (index < levels.length - 1) {
+                        currentLevel = index + 1;
+                        initLevels();
+                    } else {
+                        // 游戏完成
+                        alert('恭喜你完成了所有关卡！你是莫尔斯电码大师！');
+                    }
+                });
+            });
+            
+            // 创建金币掉落效果
+            function createCoinEffects() {
+                for (let i = 0; i < 20; i++) {
+                    setTimeout(() => {
+                        const coin = document.createElement('div');
+                        coin.innerHTML = '💰';
+                        coin.style.position = 'fixed';
+                        coin.style.fontSize = '24px';
+                        coin.style.left = Math.random() * window.innerWidth + 'px';
+                        coin.style.top = '-50px';
+                        coin.style.zIndex = '1000';
+                        coin.style.animation = `fall ${Math.random() * 2 + 1}s linear forwards`;
+                        document.body.appendChild(coin);
+                        
+                        // 移除金币元素
+                        setTimeout(() => {
+                            coin.remove();
+                        }, 3000);
+                    }, i * 100);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
